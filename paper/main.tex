@@ -1,0 +1,693 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1,T5]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{url}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue,
+  pdftitle={Verifiable Human--AI Exploration of the Lonely Runner Conjecture at k=13},
+  pdfauthor={Lam Nguyen}
+}
+
+\setlist[itemize]{leftmargin=1.5em}
+\setlist[enumerate]{leftmargin=1.7em}
+\renewcommand{\arraystretch}{1.15}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\QR}{\mathrm{QR}}
+\newcommand{\CRT}{\mathrm{CRT}}
+\newcommand{\LRC}{\mathrm{LRC}}
+\newcommand{\dist}{\lVert\cdot\rVert}
+\newcommand{\evidence}[1]{\textsc{#1}}
+
+\title{\textbf{Verifiable Human--AI Exploration of the Lonely Runner Conjecture at \(k=13\)}\\
+\large Cross-Prime Coupling, Exact Evaluation, and Scoped Computational Obstructions}
+
+\author{
+L\^{a}m Nguy\~{\^{e}}n\\
+\small AI Officer, Real-time Robotics\\
+\small \texttt{lamnguyen.work}
+}
+
+\date{July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\small
+\textbf{AI research collaborators:}
+Sol (ChatGPT 5.6 Thinking; research architecture and independent review) and
+Fable (Claude Code; implementation and verification).
+The human author accepts responsibility for every claim, proof, reference, and submission decision.
+The views expressed are the author's own and do not necessarily represent Real-time Robotics.
+\end{center}
+
+\begin{abstract}
+The Lonely Runner Conjecture in the integer-speed formulation, denoted \(\LRC(k)\), asks whether every \(k\)-tuple of distinct positive integer speeds admits a time \(t\) at which every runner is at distance at least \(1/(k+1)\) from the origin modulo one. Recent computer-assisted work establishes \(\LRC(k)\) for \(k\leq 12\), leaving \(k=13\), corresponding to fourteen runners, as the first unresolved case. This paper reports HIVE-LRC, a verifier-linked human--AI research program conducted through gates D20--D34. It does not claim a proof or a counterexample for \(\LRC(13)\).
+
+The retained mathematical contributions are four scoped results. First, a local orbit-content reduction identifies folded covers, squared multisets, split polynomials, and full elementary-symmetric coefficient vectors. Second, the top coefficient yields a cross-prime predicate,
+\[
+e_{13}(V_1^2,\ldots,V_{13}^2)=\left(\prod_i V_i\right)^2,
+\]
+called Q13, together with a one-global-scale semantics, an exact modular-root description, and a counting theorem proving non-vacuity. Third, unit-scaling symmetry forces the nonzero top-coefficient residue set at a prime to be a union of \(26\)-th-power cosets, and generically the full quadratic-residue subgroup. Fourth, independent local relations admit additive symbolic construction under a product-compatible decision-diagram ordering.
+
+We also present a certified exact evaluator for Q13 using root enumeration, meet-in-the-middle, and an exact \(q\)-scan with an honest \texttt{OPEN-INCOMPLETE} state. Complete finite-domain experiments show substantial pruning and exact agreement between independent implementations, while target-scale analysis exposes successive walls in root matching, residue seeding, and globally coupled symbolic construction. Under frozen resource caps, no implemented route produced a complete \(k=13\) campaign. Every negative conclusion is explicitly scoped to the representation, encoding, variable order, cut language, or implementation tested. The program is therefore archived as \texttt{ARCHIVE-WITHOUT-TERMINAL-THEOREM}: a research-allocation decision, not an impossibility theorem.
+\end{abstract}
+
+\paragraph{Keywords.}
+Lonely Runner Conjecture; Diophantine approximation; computer-assisted mathematics; Chinese remainder theorem; quadratic residues; symbolic computation; human--AI research; proof certificates.
+
+\paragraph{2020 Mathematics Subject Classification.}
+11K60; 11A07; 68V15.
+
+\section{Introduction}
+
+Write \(\lVert x\rVert\) for the distance from \(x\) to the nearest integer. In the standard integer-speed formulation, \(\LRC(k)\) states that for every \(k\)-tuple of distinct positive integers
+\[
+V=(V_1,\ldots,V_k),
+\]
+there exists \(t\in\mathbb{R}\) such that
+\[
+\lVert tV_i\rVert\geq \frac{1}{k+1}
+\qquad (1\leq i\leq k).
+\]
+This is equivalent to the familiar statement that among \(k+1\) runners with distinct constant speeds on a unit circle, each runner is lonely at some time. The conjecture originated in work of Wills and Cusick--Pomerance \cite{Wills1967,CusickPomerance1984}. Successive cases were established through a mixture of geometry, combinatorics, number theory, and computation \cite{BohmanHolzmanKleitman2001,BarajasSerra2008}. Recent finite-checking and sieving frameworks led to computer-assisted proofs through \(k=12\) \cite{MalikiosisSantosSchymura2024,RosenfeldEight2025,RosenfeldNine2025,Trakulthongchai2025,SungkawichaiTrakulthongchai2026}. Thus, as of July 2026, \(\LRC(13)\), the fourteen-runner case, remains open.
+
+HIVE-LRC was designed with two inseparable objectives:
+\begin{enumerate}
+  \item make genuine progress toward \(\LRC(13)\);
+  \item test whether a governed human--AI workflow can produce research that is more auditable than an ordinary conversational workflow.
+\end{enumerate}
+The project was explicitly not a race to announce that an AI system had solved an open problem. Success was allowed to take the form of a new lemma, a valid reduction, a certificate architecture, a precise bottleneck map, a bounded negative result, or a full proof.
+
+The D20--D34 arc began after earlier reproduction and proof-traceability work. It explored simultaneous prime-product lifting, local seed generation, implicit global signatures, early realizability cuts, rational-time separation, labeled and unlabeled CRT reconstruction, cross-prime coefficient coupling, exact bounded modular square-root evaluation, prime-economy analysis, and symbolic CEGAR. The program ended without a proof, a counterexample, a base survivor, or a global witness. It did, however, retain four mathematical results, one exact algorithmic result, and one scoped negative-capability statement.
+
+\subsection{Contributions}
+
+The paper makes six contributions.
+
+\begin{enumerate}
+\item \textbf{Orbit-content reduction.}
+For odd primes, canonical folding followed by squaring loses no folded information. The resulting squared multiset is equivalent to a monic split polynomial and to its full elementary-symmetric coefficient vector. Every observable invariant under coordinate permutations and sign flips factors through this quotient.
+
+\item \textbf{Q13 cross-prime coupling.}
+The top elementary-symmetric coefficient is the square of the speed product. Under a single global scale, local top-coefficient residues combine to an exact bounded modular-square-root condition. A corrected counting theorem proves that this condition is genuinely non-vacuous.
+
+\item \textbf{Certified evaluator.}
+We give exact enumeration, meet-in-the-middle, and \(q\)-scan formulations with replayable witness and emptiness semantics. Timeouts and cap overruns return \texttt{OPEN-INCOMPLETE}, never false emptiness.
+
+\item \textbf{Residue-coset theorem.}
+Full unit-scaling closure forces nonzero top-coefficient residues into \(26\)-th-power cosets. For primes \(p\not\equiv 1\pmod{13}\), any nonempty such residue set equals the full nonzero quadratic-residue subgroup.
+
+\item \textbf{Local symbolic separability.}
+Independent local relations admit additive decision-diagram construction under a product-compatible variable ordering. The theorem explains why local Cartesian products can be represented compactly even when their semantic cardinality is enormous.
+
+\item \textbf{Scoped negative-capability result.}
+Within the implemented subset of the declared architecture family and under fixed resource caps, no path yielded a cap-fitting complete \(k=13\) campaign. This is not a lower bound for all algorithms and does not close algebraic/resultant or general lattice/CVP routes.
+\end{enumerate}
+
+\section{Research protocol and evidence governance}
+
+\subsection{Roles}
+
+The project separated authority and implementation.
+
+\begin{itemize}
+\item \textbf{Owner and principal investigator:} L\^{a}m Nguy\~{\^{e}}n. The owner fixed the mission, approved gates, chose trade-offs, and accepted responsibility for public claims.
+\item \textbf{Contractor and research architect:} Sol, a ChatGPT 5.6 Thinking instance. The contractor formalized gates, audited proofs, challenged overclaims, and issued scoped verdicts. It did not write the campaign implementation.
+\item \textbf{Builder:} Fable, a Claude Code agent. The builder implemented authorized tasks, generated artifacts, ran tests, and submitted completion reports. It was not authorized to change the architecture unilaterally.
+\end{itemize}
+
+This separation was intended to prevent one agent from proposing, implementing, testing, and approving the same claim without adversarial review.
+
+\subsection{Gate discipline}
+
+Each research step had:
+\begin{itemize}
+\item an exact mission;
+\item frozen resource caps;
+\item theorem and implementation obligations;
+\item explicit failure states;
+\item independent replay requirements;
+\item corruption tests;
+\item and a contractor verdict.
+\end{itemize}
+No downstream gate opened merely because an idea was plausible. Partial, blocked, open, refuted, and measured states remained distinct.
+
+\subsection{Evidence classes}
+
+The internal independence classes were:
+\[
+\begin{array}{ll}
+I0 & \text{self-check},\\
+I1 & \text{same implementation or same model family in a separate run},\\
+I2 & \text{materially different implementation, representation, or model family},\\
+I3 & \text{exact independent checker or independent domain expert},\\
+I4 & \text{formal or machine-certified verification}.
+\end{array}
+\]
+The archived D20--D34 corpus has evidence ceiling \(I2\). Accordingly, this paper presents the results for external mathematical review and does not label the program as a verified proof of \(\LRC(13)\).
+
+\section{Mathematical setup}
+
+Fix an odd prime \(p\) and an integer \(n\geq 1\). Let
+\[
+G_n=S_n\ltimes \{\pm 1\}^n
+\]
+act on \(\F_p^n\) by coordinate permutations and independent sign changes.
+
+For \(x\in \F_p\), let \(\bar x\in\{0,\ldots,p-1\}\) be its standard representative and define the fold
+\[
+\phi_p(x)=\min(\bar x,p-\bar x)\in
+\Phi_p:=\left\{0,1,\ldots,\frac{p-1}{2}\right\}.
+\]
+For \(V=(V_1,\ldots,V_n)\), define the folded multiset
+\[
+A_p(V)=\{\!\{\phi_p(V_1),\ldots,\phi_p(V_n)\}\!\},
+\]
+the squared multiset
+\[
+S_p(V)=\{\!\{\phi_p(V_1)^2,\ldots,\phi_p(V_n)^2\}\!\}\subseteq \F_p,
+\]
+and the split polynomial
+\[
+P_{p,V}(Y)=\prod_{i=1}^n\left(Y-\phi_p(V_i)^2\right)
+=Y^n-e_1Y^{n-1}+\cdots+(-1)^ne_n.
+\]
+
+\section{C0: local orbit-content reduction}
+
+\begin{lemma}[Injectivity of squaring on the folded range]
+For odd \(p\), the map
+\[
+\Phi_p\longrightarrow \F_p,\qquad a\longmapsto a^2
+\]
+is injective.
+\end{lemma}
+
+\begin{proof}
+If \(a^2\equiv b^2\pmod p\), then \(a\equiv b\) or \(a\equiv -b\pmod p\). Since \(a,b\in[0,(p-1)/2]\), the second alternative implies \(a=b=0\); otherwise \(a+b=p\), impossible because \(a+b\leq p-1\). Hence \(a=b\).
+\end{proof}
+
+\begin{theorem}[C0 local-content equivalence]
+For odd \(p\), the following objects determine one another uniquely:
+\[
+A_p(V),\qquad
+S_p(V),\qquad
+P_{p,V}(Y),\qquad
+(e_1,\ldots,e_n)\in\F_p^n.
+\]
+Moreover, every function on \(\F_p^n\) invariant under \(G_n\) factors uniquely through any of these equivalent quotient objects.
+\end{theorem}
+
+\begin{proof}
+The lemma gives a bijection between folded entries and their squares, including multiplicities, so \(A_p(V)\leftrightarrow S_p(V)\). A multiset of \(n\) elements of a field determines the monic split polynomial with that root multiset, and the polynomial determines the multiset with multiplicity. The coefficient vector and the monic polynomial determine one another by expansion.
+
+The \(G_n\)-orbit of \(V\) is determined by the unordered multiset of sign-orbits of its coordinates, which is exactly \(A_p(V)\). Therefore \(A_p\) is a complete orbit invariant. The universal property of the orbit quotient gives the factorization statement.
+\end{proof}
+
+\begin{remark}
+This theorem is a representation theorem. It does not imply that local coefficient admissibility is sufficient for a bounded global integer tuple.
+\end{remark}
+
+\section{Q13: a cross-prime bounded-square predicate}
+
+Set \(n=13\) and let
+\[
+V=(V_1,\ldots,V_{13})\in\Z_{>0}^{13}.
+\]
+Write
+\[
+P(V)=\prod_{i=1}^{13}V_i.
+\]
+The upstream finite-checking framework supplies a project-specific product bound
+\[
+1\leq P(V)<B_{13}
+\]
+for any governed counterexample candidate. The archived ledger has
+\[
+\log_2 B_{13}\approx 968,
+\]
+while full reconstruction of all coefficient heights occurs only near twice that bit length.
+
+\begin{theorem}[Q13 soundness]
+Let \(M\) be a product of odd primes and suppose the local coefficient states are interpreted under one global scale. Let \(r_{13}\in\Z/M\Z\) be the CRT combination of the local top coefficients. Every governed global tuple satisfies
+\[
+P(V)^2\equiv r_{13}\pmod M
+\qquad\text{with}\qquad
+1\leq P(V)<B_{13}.
+\]
+Consequently,
+\[
+Q_{13}(M,r_{13},B_{13})
+:=
+\left\{
+y\in\Z:
+1\leq y<B_{13},\;
+y^2\equiv r_{13}\pmod M
+\right\}
+\]
+is nonempty for every governed global tuple.
+\end{theorem}
+
+\begin{proof}
+The top elementary-symmetric coefficient of the squared coordinates is
+\[
+e_{13}(V_1^2,\ldots,V_{13}^2)
+=\prod_{i=1}^{13}V_i^2
+=P(V)^2.
+\]
+Reduction modulo every selected prime and CRT yield the congruence. Taking \(y=P(V)\) gives the required bounded witness.
+\end{proof}
+
+\subsection{Why one global scale is mandatory}
+
+If a local state is rescaled by \(\lambda\), then
+\[
+e_{13}\mapsto \lambda^{26}e_{13}.
+\]
+If each prime were allowed an independently chosen \(\lambda_p\), the residues would no longer describe one global integer coefficient. A favorable scale could be selected separately at each prime, creating an artificial CRT residue. Q13 is therefore authoritative only when the state carries one globally coherent scale, or an exact orbit of one global scale.
+
+\subsection{Modular-root structure}
+
+Let
+\[
+M=\prod_{j=1}^{m}p_j
+\]
+be squarefree and odd. Suppose \(r\) is a square modulo every \(p_j\). Let \(w_{\mathrm{nz}}\) be the number of prime factors for which \(r\not\equiv 0\pmod{p_j}\).
+
+\begin{proposition}[Root count and global-sign quotient]
+The congruence
+\[
+y^2\equiv r\pmod M
+\]
+has exactly \(2^{w_{\mathrm{nz}}}\) roots modulo \(M\). If \(w_{\mathrm{nz}}\geq 1\), the involution
+\[
+y\longmapsto M-y
+\]
+partitions them into \(2^{w_{\mathrm{nz}}-1}\) global-sign pairs. If \(w_{\mathrm{nz}}=0\), the only root is \(0\), yielding one quotient class.
+\end{proposition}
+
+\begin{proof}
+At a prime where \(r\not\equiv0\), there are two opposite roots. At a prime where \(r\equiv0\), there is one root. The Chinese remainder theorem multiplies the local choices. For \(w_{\mathrm{nz}}\geq1\), no root is fixed by negation modulo odd \(M\), so every orbit has size two. The all-zero case is separate.
+\end{proof}
+
+\subsection{Corrected non-vacuity theorem}
+
+For each selected prime \(p\), let \(R_p\) be the set of \emph{distinct} admissible top-coefficient residues. It is essential to count residues rather than local covers, because many covers may project to the same coefficient.
+
+Define
+\[
+R_M=\CRT\left(\prod_{p\mid M}R_p\right)\subseteq \Z/M\Z
+\]
+and
+\[
+S_B(M)=\{y^2\bmod M:1\leq y<B\}.
+\]
+
+\begin{theorem}[Q13 counting obstruction]
+If
+\[
+|R_M|>|S_B(M)|,
+\]
+then at least
+\[
+|R_M|-|S_B(M)|
+\]
+distinct locally admissible global residue states fail Q13. In particular, since \(|S_B(M)|\leq B-1\),
+\[
+|R_M|>B-1
+\]
+is sufficient for Q13 to be non-vacuous.
+\end{theorem}
+
+\begin{proof}
+Every Q13-passing state belongs to \(S_B(M)\). Hence at most \(|S_B(M)|\) elements of \(R_M\) pass. The remainder fail.
+\end{proof}
+
+\paragraph{Complete finite domains.}
+The archived complete-domain scans excluded \(56/90\), \(178/240\), and \(335/432\) distinct states. These ratios are exhaustive only for the declared domains; they are not universal pruning rates.
+
+\section{Exact Q13 evaluation}
+
+The decision problem is:
+\[
+\text{given }(M,r,B),\quad
+\exists\,y\in[1,B)\cap\Z
+\text{ such that }y^2\equiv r\pmod M?
+\]
+
+The certified evaluator returns exactly one of:
+\[
+\texttt{WITNESS},\quad
+\texttt{EMPTY-CERTIFIED},\quad
+\texttt{OPEN-INCOMPLETE},\quad
+\texttt{INVALID-INPUT}.
+\]
+
+\subsection{Enumeration}
+
+Choose one local square root at each nonzero prime. Every modular root is represented by a sign vector. Enumeration checks one representative of each global-sign pair. This is exact but costs \(2^{w_{\mathrm{nz}}-1}\) pair checks.
+
+\subsection{Meet-in-the-middle}
+
+Write the CRT root as
+\[
+y(\varepsilon)\equiv \sum_{i=1}^{w_{\mathrm{nz}}}\varepsilon_i c_i
+\pmod M,
+\qquad \varepsilon_i\in\{\pm1\},
+\]
+for deterministic CRT weights \(c_i\). Splitting the signs into two blocks reduces the generic work and storage to approximately
+\[
+2^{w_{\mathrm{nz}}/2}.
+\]
+The authoritative implementation handled cyclic intervals, duplicate half-sums, zero-root factors, endpoint conventions, and the global-sign quotient.
+
+\subsection{Exact \(q\)-scan}
+
+With \(r\in[0,M)\),
+\[
+y^2=r+qM.
+\]
+The exact candidate range is
+\[
+\left\lceil\frac{1-r}{M}\right\rceil
+\leq q\leq
+\left\lfloor\frac{(B-1)^2-r}{M}\right\rfloor.
+\]
+Each candidate is checked by an exact integer-square test. This path becomes effective when \(M\) approaches \(B^2\).
+
+\subsection{Three modulus regimes}
+
+\[
+\begin{array}{lll}
+\text{R1:} & M\leq B, & \text{many bounded lifts may occur},\\
+\text{R2:} & B<M<B^2, & \text{the useful pre-reconstruction regime},\\
+\text{R3:} & M\geq B^2, & \text{no wrap; direct square testing dominates}.
+\end{array}
+\]
+
+At the project-specific R2 onset, the ledger records approximately \(109\) nonzero prime factors. The generic work estimates are:
+\[
+2^{108}\text{ global-sign root pairs},\qquad
+2^{54}\text{ MITM half-states},\qquad
+\text{about }2^{964}\text{ \(q\)-candidates}.
+\]
+All exceed the frozen campaign caps. These are costs of the implemented exact paths, not lower bounds for every possible algorithm.
+
+\section{Residue economy and the coset theorem}
+
+Let \(R_p^\times\) be the set of distinct nonzero admissible top-coefficient residues at an odd prime \(p\). Assume the local admissible family is closed under scaling all coordinates by every \(c\in\F_p^\times\).
+
+\begin{theorem}[Top-residue coset structure]
+Let
+\[
+H_p=\{c^{26}:c\in\F_p^\times\}.
+\]
+Then \(R_p^\times\) is a union of cosets of \(H_p\), and
+\[
+|H_p|=\frac{p-1}{\gcd(26,p-1)}.
+\]
+Moreover:
+\begin{enumerate}
+\item if \(13\nmid p-1\) and \(R_p^\times\neq\varnothing\), then
+\[
+R_p^\times=\QR_p^\times
+\quad\text{and}\quad
+|R_p^\times|=\frac{p-1}{2};
+\]
+\item if \(p\equiv1\pmod{13}\), then
+\[
+|R_p^\times|=k\frac{p-1}{26}
+\qquad\text{for some }0\leq k\leq13.
+\]
+Zero, when admissible, is a separate fixed orbit.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+If \(a\in R_p^\times\), scaling a realizing tuple by \(c\) sends \(a\) to \(c^{26}a\). Thus the full coset \(aH_p\) lies in \(R_p^\times\). The order formula follows because \(\F_p^\times\) is cyclic.
+
+Since every nonzero top coefficient is
+\[
+\prod_iV_i^2,
+\]
+it is a quadratic residue. If \(13\nmid p-1\), then \(\gcd(26,p-1)=2\), so \(H_p\) is the full quadratic-residue subgroup. Any nonempty union of its cosets contained inside that subgroup is the subgroup itself. If \(p\equiv1\pmod{13}\), then \(\gcd(26,p-1)=26\), and \(H_p\) has index \(13\) inside the quadratic-residue subgroup.
+\end{proof}
+
+\paragraph{Consequence.}
+Under full unit-scaling closure, a large prime does not normally provide a tiny nonzero residue set. Even the sparsest nonempty \(p\equiv1\pmod{13}\) case has size at least \((p-1)/26\). Hence using fewer, larger primes may reduce the Q13 root count while worsening explicit residue seeding.
+
+\section{Symbolic representations}
+
+\subsection{Local separability}
+
+Suppose each prime contributes an independent local relation represented by a reduced ordered multi-valued decision diagram \(D_p\), and the global variable order places the prime blocks consecutively.
+
+\begin{theorem}[Additive local construction]
+There is an exact ordered decision diagram for the conjunction of the independent local relations whose unreduced size is additive in the local diagram sizes, up to the fixed connector convention:
+\[
+|D_{\mathrm{global}}|
+\leq
+\sum_{p\mid M}|D_p|+O(w).
+\]
+Reduction cannot increase the size. If the local sizes are uniformly bounded, the global symbolic size is \(O(w)\).
+\end{theorem}
+
+\begin{proof}
+Because the variable blocks are disjoint and ordered consecutively, attach the accepting sink of each local diagram to the root of the next block. Every global assignment is accepted exactly when every block assignment is accepted. The node count is the sum of the block counts plus connectors. Canonical reduction merges equivalent subgraphs and removes redundant tests, so it cannot add nodes.
+\end{proof}
+
+In complete pilots, the semantic local product grew from \(15\) to \(71{,}280\) states while the decision diagram grew from \(4\) to \(8\) nodes and materialized no Cartesian states. This is genuine symbolic compression.
+
+\subsection{The coupling wall}
+
+Q13 is not separable by prime because it requires one bounded integer \(y\) whose square matches every local residue. In the implemented symbolic backends, the final diagram could remain compact, yet constructing the Q13-coupled relation required materializing a bounded-root or equivalent globally coupled search object. Thus the wall moved from storage to construction.
+
+A finite-domain CEGAR prototype was sound and exact:
+\[
+3035\to364\to35\to34
+\]
+for a realizable domain and
+\[
+3044\to12\to0
+\]
+for an empty domain. Full coefficient vectors gave exact set equality with brute force. Nevertheless, the prototype itself materialized the candidate universe, so it did not establish target-scale implicit seeding.
+
+Direct arithmetic decision diagrams, proof-producing finite-domain solving, and lazy local-cut CEGAR were implementation-blocked in their declared forms. No universal representation lower bound was proved.
+
+\section{Gate-by-gate research arc}
+
+\begin{longtable}{p{0.12\textwidth}p{0.28\textwidth}p{0.48\textwidth}}
+\toprule
+\textbf{Gate} & \textbf{Route} & \textbf{Outcome retained for the archive}\\
+\midrule
+\endhead
+D20 & Simultaneous prime-product lift & Local campaign blocks remained open or beyond caps; direct product lifting was blocked in the tested architecture.\\
+D21 & Seed generation and narrowing & Exact local seed generation passed bounded components but did not yield a campaign-scale seed space.\\
+D22 & Implicit global signature & Partial; local choices remained insufficiently coupled before global pinning.\\
+D23 & Early global cuts & Sound pre-reconstruction cut families passed and were retained.\\
+D24 & Residue-stratified campaign & Partial; reachable-state stratification reduced some branches but preserved open survivors.\\
+D25 & Adaptive rational-time separation & Partial; sound time clauses improved pruning without closing the campaign.\\
+D26 & Labeled-root CRT & Reconstruction theorem retained, but the labeled route exceeded the state budget.\\
+D27--D28 & Orbit-compressed and bidirectional CRT & Exact orbit analysis exposed a roughly \(2^{44.5}\) generic child count and a shallow-zone obstruction; the proposed bridges were blocked before a full campaign.\\
+D29 & Coefficient coupling & C0 and Q13 were established; Q13 was non-vacuous on complete domains.\\
+D30 & Exact bounded modular square root & Certified hybrid evaluator completed; useful target-scale R2 remained beyond implemented caps.\\
+D31 & Prime economy & Residue-coset theorem showed why sparse large-prime portfolios do not automatically reduce state density.\\
+D32 & Symbolic CEGAR & Local separability was proved; globally coupled construction remained representation-specific and blocked in implemented paths.\\
+D33 & Terminal audit & Overbroad lower-bound claims were withdrawn; the full architecture family remained open.\\
+D34 & Research disposition & Archived without a terminal theorem because no remaining route had both campaign leverage and a decisive bounded first gate.\\
+\bottomrule
+\end{longtable}
+
+\section{Scoped negative-capability statement}
+
+\begin{proposition}[Implemented-family obstruction]
+Within the subset of the declared D20--D34 architecture family that was actually implemented, under the frozen caps
+\[
+\begin{array}{ll}
+\text{per exact query} & 30\text{ minutes},\\
+\text{full pilot} & 18\text{ hours},\\
+\text{RAM} & 6\text{ GiB per process},\\
+\text{disk} & 48\text{ GiB},\\
+\text{explicit state ceiling} & 2^{42},
+\end{array}
+\]
+no path produced a complete cap-fitting \(\LRC(13)\) campaign.
+\end{proposition}
+
+This statement is an audited summary of the implemented routes, not a mathematical lower bound for all algorithms. The obstructions are scoped to particular representations, encodings, variable orders, cut languages, proof formats, and implementations.
+
+\section{Open routes and archive rationale}
+
+Two broad routes remain open.
+
+\paragraph{Algebraic elimination and resultants.}
+A serious reopening proposal would need an exact elimination object, degree and coefficient-height bounds, preservation of one-global-scale and primitivity, and a replayable emptiness certificate. A dense degree-\(13\) polynomial in \(13\) variables has
+\[
+\binom{26}{13}=10{,}400{,}600
+\]
+monomials, but this count alone is not a cap obstruction; the unresolved issue is intermediate degree and height growth.
+
+\paragraph{Lattice and exact CVP.}
+Standard univariate Coppersmith small-root methods \cite{Coppersmith1996} reach roots below \(M^{1/2}\), which for Q13 is guaranteed only when \(M\geq B_{13}^2\), the regime where exact \(q\)-scan is already easy. This subsumes that subroute but does not close general exact CVP, higher-dimensional embeddings, bounded-distance formulations, or proof-producing lattice enumeration.
+
+The program was archived because no open item had both:
+\begin{enumerate}
+\item direct campaign leverage;
+\item a cheap, decisive, falsifiable first gate within the frozen caps.
+\end{enumerate}
+The disposition is therefore a research-allocation decision, not a theorem of impossibility.
+
+\section{Reopening criteria}
+
+The archive should reopen only if at least one of the following becomes concrete:
+
+\begin{enumerate}
+\item a sound cross-prime predicate that prunes before the Q13 onset;
+\item an exact bounded modular-square-root algorithm with authoritative emptiness certificates in \(B_{13}<M<B_{13}^2\);
+\item a symbolic compiler with a certified non-Cartesian construction bound for the frozen LRC relation family;
+\item an algebraic elimination route with explicit degree, height, and proof-size bounds;
+\item an exact lattice/CVP route that certifies emptiness above the standard \(M^{1/2}\) small-root range;
+\item a decisive theorem resolving one of the open representation or proof-complexity obligations.
+\end{enumerate}
+
+\section{Limitations}
+
+\begin{enumerate}
+\item The evidence ceiling is \(I2\), not external expert verification or formal proof assistant certification.
+\item The numerical experiments are exhaustive only on declared finite domains.
+\item The target-scale projections distinguish exact combinatorial counts, certified bounds, measurements, and proxies; they are not universal complexity lower bounds.
+\item The paper does not reproduce the full artifact corpus. Public verification requires the associated archive and verifier ledgers.
+\item The AI systems named in the collaboration disclosure are tools and project roles, not accountable human authors.
+\item The project does not solve \(\LRC(13)\), refute it, or establish that no future architecture can succeed.
+\end{enumerate}
+
+\section{Artifact availability and integrity}
+
+The final archive is identified by:
+\begin{center}
+\small\nolinkurl{SHA-256: 6fcb575435f44298705cac156bc8d212334715324fd3208c348c8d0e466a5ec4}
+\end{center}
+The public Observatory and publication materials are intended to be hosted at
+\url{https://lamnguyen.work}.
+The archive contains the final status, retained-result ledger, open routes, reopening triggers, decision record, and hash manifest. Gate-specific verifier and implementation artifacts should be linked from the Observatory before arXiv submission.
+
+\section{Conclusion}
+
+HIVE-LRC did not solve the fourteen-runner case. Its contribution is instead a verifier-linked map of what survived, what failed, and what remains open.
+
+The project established a complete local orbit-content quotient, a new cross-prime bounded-square coupling, a certified exact evaluator, a residue-coset theorem explaining local density, and a symbolic-separability theorem explaining why local Cartesian products can be compressed. It also showed that these positive results do not automatically compose into a cap-fitting global campaign: the dominant wall moves among root matching, residue seeding, and globally coupled construction.
+
+The final status is deliberately narrow:
+\[
+\boxed{\LRC(13)\text{ remains open.}}
+\]
+The active D20--D34 program is archived without a terminal theorem. That stopping point preserves both mathematical progress and epistemic honesty: the implemented architecture family has a scoped negative-capability result, while untried and unproved routes remain visibly open.
+
+\section*{Acknowledgments and AI-use disclosure}
+
+L\^{a}m Nguy\~{\^{e}}n conceived and governed the research program, selected the mathematical target, approved gates, and accepts full responsibility for the manuscript.
+
+Sol, a ChatGPT 5.6 Thinking instance, contributed research architecture, theorem formalization, adversarial review, claim-scope corrections, and manuscript drafting.
+
+Fable, a Claude Code agent, contributed authorized implementation, complete-domain experiments, independent code paths, corruption testing, artifact generation, and completion reports.
+
+All AI-produced mathematical statements and references were subject to human acceptance and are presented for independent external verification. The AI systems are not listed as authors because they cannot accept responsibility for the work.
+
+\begin{thebibliography}{99}
+
+\bibitem{Wills1967}
+J.~M. Wills.
+\newblock Zwei S\"atze \"uber inhomogene diophantische Approximation von Irrationalzahlen.
+\newblock \emph{Monatshefte f\"ur Mathematik}, 71:263--269, 1967.
+
+\bibitem{CusickPomerance1984}
+T.~W. Cusick and C. Pomerance.
+\newblock View-obstruction problems, III.
+\newblock \emph{Journal of Number Theory}, 19(2):131--139, 1984.
+\newblock doi:10.1016/0022-314X(84)90097-0.
+
+\bibitem{BohmanHolzmanKleitman2001}
+T. Bohman, R. Holzman, and D. Kleitman.
+\newblock Six lonely runners.
+\newblock \emph{Electronic Journal of Combinatorics}, 8(2):R3, 2001.
+\newblock doi:10.37236/1602.
+
+\bibitem{BarajasSerra2008}
+J. Barajas and O. Serra.
+\newblock The lonely runner with seven runners.
+\newblock \emph{Electronic Journal of Combinatorics}, 15(1):R48, 2008.
+\newblock arXiv:0710.4495; doi:10.37236/772.
+
+\bibitem{MalikiosisSantosSchymura2024}
+R.~D. Malikiosis, F. Santos, and M. Schymura.
+\newblock Linearly-exponential checking is enough for the Lonely Runner Conjecture and some of its variants.
+\newblock arXiv:2411.06903, 2024.
+
+\bibitem{RosenfeldEight2025}
+M. Rosenfeld.
+\newblock The lonely runner conjecture holds for eight runners.
+\newblock arXiv:2509.14111, 2025.
+
+\bibitem{RosenfeldNine2025}
+M. Rosenfeld.
+\newblock The lonely runner conjecture holds for nine runners.
+\newblock arXiv:2512.01912, 2025.
+
+\bibitem{Trakulthongchai2025}
+T. Trakulthongchai.
+\newblock Nine and ten lonely runners.
+\newblock arXiv:2511.22427, 2025.
+
+\bibitem{SungkawichaiTrakulthongchai2026}
+T. Sungkawichai and T. Trakulthongchai.
+\newblock Eleven, twelve, and thirteen lonely runners.
+\newblock arXiv:2604.23906, 2026.
+
+\bibitem{Bedert2025}
+B. Bedert.
+\newblock Riesz products and the Lonely Runner Conjecture: A wider gap of loneliness.
+\newblock arXiv:2511.16636, 2025.
+
+\bibitem{Coppersmith1996}
+D. Coppersmith.
+\newblock Finding a small root of a univariate modular equation.
+\newblock In \emph{Advances in Cryptology -- EUROCRYPT '96}, LNCS 1070, pages 155--165, 1996.
+\newblock doi:10.1007/3-540-68339-9\_14.
+
+\bibitem{Bryant1991}
+R.~E. Bryant.
+\newblock On the complexity of VLSI implementations and graph representations of Boolean functions with application to integer multiplication.
+\newblock \emph{IEEE Transactions on Computers}, 40(2):205--213, 1991.
+\newblock doi:10.1109/12.73590.
+
+\end{thebibliography}
+
+\end{document}

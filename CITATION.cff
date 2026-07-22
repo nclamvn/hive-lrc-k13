@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you refer to this work, please cite the preprint below."
+title: "Verifiable Human-AI Exploration of the Lonely Runner Conjecture at k=13: Cross-Prime Coupling, Exact Evaluation, and Scoped Computational Obstructions"
+type: article
+authors:
+  - given-names: Lam
+    family-names: Nguyen
+    affiliation: "Real-time Robotics"
+abstract: >-
+  HIVE-LRC is a verifier-linked human-AI research program on the Lonely Runner
+  Conjecture in the integer-speed formulation LRC(k), targeting the first open
+  case k=13 (fourteen runners). The paper does not claim a proof or a
+  counterexample. It presents four scoped mathematical results (a local orbit-
+  content reduction; a sound non-vacuous cross-prime bounded-square predicate;
+  a top-residue coset theorem; an additive symbolic-separability theorem), a
+  certified exact evaluator, and explicitly scoped computational obstructions.
+  The program is archived without a terminal theorem.
+keywords:
+  - Lonely Runner Conjecture
+  - Diophantine approximation
+  - computer-assisted mathematics
+  - Chinese remainder theorem
+  - quadratic residues
+  - human-AI research
+  - proof certificates
+license: "See LICENSE"
+date-released: 2026-07-22
